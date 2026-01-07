@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIO 2026 - Violence & Harcèlement</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --primary: #4f46e5;
+            --secondary: #db2777;
+            --dark: #1e293b;
+            --text: #334155;
+            
+            /* Couleurs Baromètre */
+            --c-ok: #22c55e;
+            --c-low: #84cc16;
+            --c-mid: #facc15;
+            --c-high: #f97316;
+            --c-crit: #ef4444;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            height: 100vh;
+            overflow: hidden;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .slider-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* SLIDES STYLE */
+        .slide {
+            position: absolute;
+            width: 90%;
+            height: 90%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            padding: 40px;
+            opacity: 0;
+            transform: scale(0.9) translateY(50px);
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 1;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: all;
+            z-index: 10;
+        }
+
+        .slide.prev { opacity: 0; transform: translateX(-100px) scale(0.9); }
+
+        /* Navigation */
+        .nav-btn {
+            position: absolute;
+            bottom: 30px;
+            background: white;
+            border: none;
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+            transition: 0.3s;
+            color: var(--primary);
+        }
+        .nav-btn:hover { transform: scale(1.1); background: var(--primary); color: white; }
+        .prev-btn { left: 40px; }
+        .next-btn { right: 40px; }
+
+        /* Typography */
+        h1 { font-size: 4rem; margin: 0; background: -webkit-linear-gradient(45deg, #4f46e5, #db2777); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { border-left: 6px solid var(--secondary); padding-left: 20px; color: var(--dark); font-size: 2.5rem; }
+        
+        /* Composants Génériques */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; height: 100%; }
+        
+        .check-item {
+            background: white; padding: 15px 20px; margin-bottom: 10px; border-radius: 12px;
+            cursor: pointer; font-weight: 500; transition: 0.2s; display: flex; align-items: center;
+        }
+        .check-item:hover { transform: translateX(10px); color: var(--primary); }
+        .check-item.checked { background: #d1fae5; color: #065f46; text-decoration: line-through; }
+        .check-item::before { content: '⭕'; margin-right: 15px; }
+        .check-item.checked::before { content: '✅'; }
+
+        .citation { font-size: 0.7rem; color: #888; margin-top: auto; text-align: right; font-style: italic; }
+
+        /* --- BAROMÈTRE SPECIFIC CSS --- */
+        .barometer-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 20px;
+        }
+
+        /* 1. Situation Box */
+        .situation-box {
+            background: var(--dark);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            position: relative;
+        }
+        .situation-text { font-size: 1.5rem; font-weight: bold; }
+        .btn-cycle {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            background: rgba(255,255,255,0.2); border: 1px solid white; color: white;
+            padding: 5px 15px; border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+        }
+        .btn-cycle:hover { background: white; color: var(--dark); }
+
+        /* 2. Voting Buttons */
+        .vote-zones {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+        .v-btn {
+            padding: 30px 10px;
+            border: none; border-radius: 10px;
+            color: white; font-weight: bold; font-size: 1rem;
+            cursor: pointer; transition: 0.2s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .v-btn:hover { transform: translateY(-5px); filter: brightness(1.1); }
+        .v-btn:active { transform: scale(0.95); }
+        
+        .b-ok { background: var(--c-ok); }
+        .b-low { background: var(--c-low); }
+        .b-mid { background: var(--c-mid); }
+        .b-high { background: var(--c-high); }
+        .b-crit { background: var(--c-crit); }
+
+        /* 3. Bottom Area (Table + Chart) */
+        .results-area {
+            display: grid;
+            grid-template-columns: 1fr 2fr; /* 1/3 Table, 2/3 Chart */
+            gap: 20px;
+            flex-grow: 1;
+            background: rgba(255,255,255,0.4);
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        /* Table */
+        .vote-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .vote-table th { text-align: left; padding: 8px; border-bottom: 2px solid #ddd; }
+        .vote-table td { padding: 8px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .count-cell { font-weight: bold; font-size: 1.2rem; text-align: right; }
+
+        /* Chart */
+        .chart-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 100%;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #ccc;
+        }
+        .bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 15%;
+            height: 100%;
+            justify-content: flex-end;
+        }
+        .bar {
+            width: 100%;
+            background: #ccc;
+            border-radius: 5px 5px 0 0;
+            transition: height 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            height: 0%;
+            min-height: 5px;
+            position: relative;
+        }
+        .bar-label { margin-top: 10px; font-size: 0.8rem; font-weight: bold; text-align: center; }
+        .bar-val { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-weight: bold; }
+
+        /* Scenarios Slide */
+        .scenario-list { display: flex; flex-direction: column; gap: 15px; }
+        .scenario-card {
+            background: white; padding: 15px; border-radius: 10px;
+            cursor: pointer; border-left: 5px solid var(--primary);
+            transition: 0.3s;
+        }
+        .scenario-card:hover { background: #f1f5f9; padding-left: 25px; }
+        .scenario-details { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc; font-size: 0.9rem; }
+        .scenario-card.open .scenario-details { display: block; }
+        
+        .role-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; color: white; margin-right: 5px; }
+        .role-v { background: #10b981; } /* Victime */
+        .role-h { background: #ef4444; } /* Harceleur */
+        .role-t { background: #3b82f6; } /* Témoin */
+
+    </style>
+</head>
+<body>
+
+<div class="slider-container">
+    <button class="nav-btn prev-btn" onclick="moveSlide(-1)">❮</button>
+    <button class="nav-btn next-btn" onclick="moveSlide(1)">❯</button>
+
+    <div class="slide active">
+        <div class="grid-2" style="align-items: center;">
+            <div>
+                <span style="background:var(--dark); color:white; padding:5px 15px; border-radius:20px; font-size:0.8rem;">VIO 2026</span>
+                <h1>Faisons un pas<br>pour vivre ensemble</h1>
+                <p>Module interactif sur la violence et les discriminations.</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
+                    <div style="background:white; padding:10px 15px; border-radius:10px; font-weight:bold;">Léo Lagrange</div>
+                    <div style="background:white; padding:10px 15px; border-radius:10px; font-weight:bold;">62 Pas-de-Calais</div>
+                    <div style="background:white; padding:10px 15px; border-radius:10px; font-weight:bold;">Démocratie & Courage</div>
+                </div>
+            </div>
+            <div style="text-align: center; font-size: 8rem;">
+                👣
+            </div>
+        </div>
+        <div class="citation">Source: VIO 2026 Page 1</div>
+    </div>
+
+    <div class="slide">
+        <h2>📜 Charte de l'échange</h2>
+        <p>Pour que le débat soit serein, engageons-nous :</p>
+        <div>
+            <div class="check-item" onclick="this.classList.toggle('checked')">Éviter de couper la parole</div>
+            <div class="check-item" onclick="this.classList.toggle('checked')">Encourager la participation de chacun</div>
+            <div class="check-item" onclick="this.classList.toggle('checked')">Maintenir un dialogue ouvert</div>
+            <div class="check-item" onclick="this.classList.toggle('checked')">Poser des questions sans hésitation</div>
+            <div class="check-item" onclick="this.classList.toggle('checked')">Ne pas viser une personne (pas d'attaque perso)</div>
+        </div>
+        <div class="citation">Source: VIO 2026 Page 2</div>
+    </div>
+
+    <div class="slide">
+        <h2>C'est quoi la violence ?</h2>
+        <div class="grid-2">
+            <div style="font-size: 1.2rem;">
+                <p>🗣️ Expliquez avec vos mots.</p>
+                <p>🔑 Donnez des mots-clés.</p>
+                <p>❓ Posez vos questions.</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.5); padding: 30px; border-radius: 20px; text-align: center;">
+                <h3 style="color: var(--secondary);">RÈGLE D'OR</h3>
+                <p style="font-size: 2rem;">⚠</p>
+                <p style="font-weight: bold;">NE PAS MINIMISER.</p>
+                <p>Traiter toutes les violences de manière égale.</p>
+            </div>
+        </div>
+        <div class="citation">Source: VIO 2026 Page 4-5</div>
+    </div>
+
+    <div class="slide">
+        <div class="barometer-container">
+            <div class="situation-box">
+                <div style="font-size: 0.8rem; text-transform: uppercase; color: #aaa; margin-bottom: 5px;">Situation à évaluer</div>
+                <div class="situation-text" id="situationDisplay">Cliquez sur "Suivante" pour commencer</div>
+                <button class="btn-cycle" onclick="nextSituation()">Situation Suivante ➡</button>
+            </div>
+
+            <div class="vote-zones">
+                <button class="v-btn b-ok" onclick="addVote(0)">😁<br>Pas violent</button>
+                <button class="v-btn b-low" onclick="addVote(1)">😐<br>Peu violent</button>
+                <button class="v-btn b-mid" onclick="addVote(2)">😠<br>Violent</button>
+                <button class="v-btn b-high" onclick="addVote(3)">😡<br>Très violent</button>
+                <button class="v-btn b-crit" onclick="addVote(4)">🤬<br>Trop violent</button>
+            </div>
+
+            <div class="results-area">
+                <div style="border-right: 1px solid rgba(0,0,0,0.1); padding-right: 20px;">
+                    <h4 style="margin-top: 0;">Tableau des votes</h4>
+                    <table class="vote-table">
+                        <tr>
+                            <th>Niveau</th>
+                            <th>Votes</th>
+                        </tr>
+                        <tr><td><span style="color:var(--c-ok)">●</span> Pas violent</td><td class="count-cell" id="count-0">0</td></tr>
+                        <tr><td><span style="color:var(--c-low)">●</span> Peu violent</td><td class="count-cell" id="count-1">0</td></tr>
+                        <tr><td><span style="color:var(--c-mid)">●</span> Violent</td><td class="count-cell" id="count-2">0</td></tr>
+                        <tr><td><span style="color:var(--c-high)">●</span> Très violent</td><td class="count-cell" id="count-3">0</td></tr>
+                        <tr><td><span style="color:var(--c-crit)">●</span> Trop violent</td><td class="count-cell" id="count-4">0</td></tr>
+                    </table>
+                    <button onclick="resetVotes()" style="margin-top: 15px; padding: 5px 10px; background: #ccc; border: none; border-radius: 5px; cursor: pointer;">Reset Votes</button>
+                </div>
+
+                <div class="chart-container">
+                    <div class="bar-wrapper">
+                        <div class="bar b-ok" id="bar-0"><span class="bar-val" id="val-0"></span></div>
+                        <div class="bar-label">Pas</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar b-low" id="bar-1"><span class="bar-val" id="val-1"></span></div>
+                        <div class="bar-label">Peu</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar b-mid" id="bar-2"><span class="bar-val" id="val-2"></span></div>
+                        <div class="bar-label">Violent</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar b-high" id="bar-3"><span class="bar-val" id="val-3"></span></div>
+                        <div class="bar-label">Très</div>
+                    </div>
+                    <div class="bar-wrapper">
+                        <div class="bar b-crit" id="bar-4"><span class="bar-val" id="val-4"></span></div>
+                        <div class="bar-label">Trop</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="citation">Inspiré du Baromètre</div>
+    </div>
+
+    <div class="slide">
+        <h2>Le Consentement</h2>
+        <div style="display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; margin-top: 50px;">
+            <div class="situation-box" style="background: var(--secondary); width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                <h3 style="font-size: 1.5rem;">LIBRE<br></h3>
+            </div>
+            <div class="situation-box" style="background: var(--primary); width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                <h3 style="font-size: 1.5rem;">INFORMÉ<br></h3>
+            </div>
+            <div class="situation-box" style="background: #10b981; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                <h3 style="font-size: 1.5rem;">RÉVOCABLE<br></h3>
+            </div>
+        </div>
+        <p style="text-align: center; margin-top: 30px; font-size: 1.5rem; font-weight: bold;">"3 OUI" pour un vrai consentement.</p>
+        <div class="citation">Source: VIO 2026 Page 11</div>
+    </div>
+
+    <div class="slide">
+        <div class="grid-2" style="align-items: center;">
+            <div style="text-align: center;">
+                <h2 style="color: #ef4444; border: none;">URGENCE ?</h2>
+                <div style="background: #ef4444; color: white; padding: 20px 50px; border-radius: 50px; font-size: 4rem; font-weight: 900; display: inline-block; box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4);">
+                    3018
+                </div>
+                <p style="margin-top: 20px; font-weight: bold;">Gratuit • Anonyme • 7j/7 (9h-23h)</p>
+                <p>Moqueries, intimidation, cyberharcèlement</p>
+            </div>
+            <div>
+                <h3>Qui prévenir d'autre ?</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li class="check-item">🏫 Enseignants / Vie scolaire</li>
+                    <li class="check-item">🏠 Famille</li>
+                    <li class="check-item">🤝 Associations</li>
+                    <li class="check-item">👮 Autorités</li>
+                </ul>
+            </div>
+        </div>
+        <div class="citation">Source: VIO 2026 Page 7-8</div>
+    </div>
+
+    <div class="slide">
+        <h2>🌈 L'Arc-en-ciel des possibles</h2>
+        <p>Cliquez sur une situation pour voir les rôles :</p>
+        
+        <div class="scenario-list">
+            <div class="scenario-card" onclick="toggleScenario(this)">
+                <strong>1. Apparence Physique :</strong> Moqueries sur la taille/poids.
+                <div class="scenario-details">
+                    <p><span class="role-badge role-v">Victime</span> Essaie d'ignorer mais est blessée.</p>
+                    <p><span class="role-badge role-h">Harceleur</span> Incite les autres à ridiculiser.</p>
+                    <p><span class="role-badge role-t">Témoin</span> Doit intervenir pour défendre.</p>
+                </div>
+            </div>
+
+            <div class="scenario-card" onclick="toggleScenario(this)">
+                <strong>2. Isolement Social :</strong> Rejet systématique d'un élève.
+                <div class="scenario-details">
+                    <p><span class="role-badge role-v">Victime</span> Insiste pour s'intégrer.</p>
+                    <p><span class="role-badge role-h">Harceleur</span> "Tu n'es pas invité".</p>
+                    <p><span class="role-badge role-t">Témoin</span> Inclure tout le monde.</p>
+                </div>
+            </div>
+
+            <div class="scenario-card" onclick="toggleScenario(this)">
+                <strong>3. Cyberharcèlement :</strong> Messages blessants sur un groupe.
+                <div class="scenario-details">
+                    <p><span class="role-badge role-v">Victime</span> Bouleversée en lisant les messages.</p>
+                    <p><span class="role-badge role-h">Harceleur</span> Encourage les autres à poster.</p>
+                    <p><span class="role-badge role-t">Témoin</span> Publier du positif ou signaler.</p>
+                </div>
+            </div>
+        </div>
+        <div class="citation">Source: VIO 2026 Page 14</div>
+    </div>
+
+</div>
+
+<script>
+    /* NAVIGATION */
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+
+    function moveSlide(dir) {
+        slides[currentSlide].classList.remove('active');
+        slides[currentSlide].classList.add(dir > 0 ? 'prev' : 'inactive'); // simple removal
+        
+        currentSlide += dir;
+        if (currentSlide >= slides.length) currentSlide = 0;
+        if (currentSlide < 0) currentSlide = slides.length - 1;
+
+        slides.forEach(s => s.classList.remove('prev'));
+        slides[currentSlide].classList.add('active');
+    }
+
+    /* SCENARIOS ACCORDION */
+    function toggleScenario(card) {
+        card.classList.toggle('open');
+    }
+
+    /* --- BAROMETER LOGIC --- */
+    
+    // Données (Situations issues du PDF sources 150-152)
+    const situations = [
+        [cite_start]"Des parents privent leurs enfants de nourriture [cite: 150]",
+        [cite_start]"Un groupe d'élève encourage une bagarre [cite: 150]",
+        [cite_start]"Une personne embrasse de force une autre personne [cite: 151]",
+        [cite_start]"Un élève fait un croche-pied pour rire à un camarade [cite: 151]",
+        [cite_start]"Un garçon ne veut pas d'une fille dans son équipe [cite: 151]",
+        [cite_start]"Sur un réseau social, on crée un groupe pour se moquer [cite: 152]"
+    ];
+    let sitIndex = -1;
+
+    function nextSituation() {
+        sitIndex++;
+        if(sitIndex >= situations.length) sitIndex = 0;
+        document.getElementById('situationDisplay').textContent = situations[sitIndex];
+        resetVotes(); // Reset votes for new situation? Usually yes for a workshop.
+    }
+
+    // Gestion des votes
+    let votes = [0, 0, 0, 0, 0]; // 5 catégories
+
+    function addVote(level) {
+        votes[level]++;
+        updateCharts();
+        
+        // Petit effet visuel sur la barre
+        const bar = document.getElementById(`bar-${level}`);
+        bar.style.filter = "brightness(1.5)";
+        setTimeout(() => bar.style.filter = "none", 200);
+    }
+
+    function resetVotes() {
+        votes = [0, 0, 0, 0, 0];
+        updateCharts();
+    }
+
+    function updateCharts() {
+        const total = votes.reduce((a, b) => a + b, 0);
+        const max = Math.max(...votes, 1); // Eviter division par 0
+
+        for (let i = 0; i < 5; i++) {
+            // Update Table
+            document.getElementById(`count-${i}`).textContent = votes[i];
+            
+            // Update Chart (Height based on max value for scaling)
+            const percentage = (votes[i] / max) * 100; // Relative to max vote (dynamique)
+            // Ou Relative to total : (votes[i] / total) * 100
+            
+            // On préfère souvent une échelle relative au max pour bien voir les différences même avec peu de votes
+            let h = (votes[i] > 0) ? (votes[i] / max) * 80 : 0; // max height 80% container
+            if (h > 0 && h < 10) h = 10; // min height visuelle
+
+            document.getElementById(`bar-${i}`).style.height = h + "%";
+            
+            // Update Value on Bar
+            const valSpan = document.getElementById(`val-${i}`);
+            valSpan.textContent = votes[i] > 0 ? votes[i] : "";
+        }
+    }
+
+    // Init
+    nextSituation(); // Charge la première
+</script>
+
+</body>
+</html>
